@@ -1,0 +1,20 @@
+{
+  "name": "smart-contracts",
+  "version": "1.0.0",
+  "description": "MetaLearn CertificateRegistry Solidity contracts",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "coverage": "hardhat coverage",
+    "deploy": "hardhat run scripts/deploy.js --network besu",
+    "deploy:local": "hardhat run scripts/deploy.js --network hardhat",
+    "clean": "hardhat clean"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+    "hardhat": "^2.19.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.3.1"
+  }
+}

@@ -1,0 +1,146 @@
+# MetaLearn Certificate Platform — Implementation Walkthrough
+
+## What Was Built
+
+A **production-grade, full-stack blockchain certificate issuance platform** has been fully implemented as a monorepo at `metalearn-certificate-platform/`.
+
+---
+
+## Repository Structure
+
+```
+metalearn-certificate-platform/
+├── apps/
+│   ├── backend/                  ← NestJS API (10 modules)
+│   │   └── src/
+│   │       ├── auth/             ← JWT auth, guards, strategies
+│   │       ├── users/            ← User entity + service
+│   │       ├── courses/          ← Course & Lesson management
+│   │       ├── enrollments/      ← Student enrollment (idempotent)
+│   │       ├── progress/         ← Lesson completion tracking
+│   │       ├── exams/            ← Auto-graded quiz system
+│   │       ├── certificates/     ← Event-driven issuance pipeline
+│   │       ├── blockchain/       ← ethers.js + Hyperledger Besu
+│   │       ├── ipfs/             ← Pinata PDF + JSON upload
+│   │       └── verification/     ← Public blockchain verification
+│   └── frontend/                 ← Next.js 14 (8 pages)
+│       └── src/app/
+│           ├── login/            ← Role-based redirect
+│           ├── register/         ← Student/instructor signup
+│           ├── student/
+│           │   ├── dashboard/    ← Stats + recent activity
+│           │   ├── courses/      ← Browse + enroll
+│           │   └── certificates/ ← View + download + verify
+│           ├── admin/
+│           │   ├── dashboard/    ← Platform analytics
+│           │   └── courses/      ← Create + publish courses
+│           └── verify/[id]/      ← PUBLIC verification (no login)
+├── smart-contracts/
+│   └── contracts/CertificateRegistry.sol  ← Solidity contract
+├── database/
+│   └── schema.sql                ← Full PostgreSQL DDL
+├── infrastructure/docker/
+│   ├── docker-compose.yml        ← All services
+│   └── docker-compose.besu.yml   ← Besu private network
+└── .env                          ← Environment config
+```
+
+---
+
+## Core Event Flow Implemented
+
+```
+Student submits exam
+       ↓
+ExamsService.submitExam()  [auto-grades, checks passing_score]
+       ↓
+EventEmitter.emit('exam.passed', { studentId, courseId, enrollmentId, score })
+       ↓
+CertificatesService.handleExamPassed()  [async listener]
+       ↓
+1. Create DB record (status: pending)
+2. Generate PDF  →  PdfService (Puppeteer, dark/gold theme)
+3. Upload PDF    →  IpfsService (Pinata) → returns CID
+4. Issue on-chain →  BlockchainService (ethers.js → Besu TX)
+5. Update DB record (status: issued, ipfsHash, txHash, blockNumber)
+       ↓
+Student sees certificate on /student/certificates
+       ↓
+Anyone can verify at /verify/CERT-YYYY-XXXXXXXX  (no auth needed)
+```
+
+---
+
+## Key Design Decisions
+
+| Decision | Details |
+|---|---|
+| **No user wallets** | Backend holds signer key; all TXs signed server-side |
+| **Idempotency** | DB unique constraint [(student_id, course_id)](file:///d:/samir/Blockchain%20_certificate_Issuance/metalearn-certificate-platform/apps/frontend/src/lib/api.ts#74-75) + on-chain [certificateExists()](file:///d:/samir/Blockchain%20_certificate_Issuance/metalearn-certificate-platform/apps/backend/src/blockchain/blockchain.service.ts#117-122) check |
+| **Public verification** | `GET /api/v1/certificates/verify/:id` — reads from blockchain, no JWT needed |
+| **PDF generation** | Puppeteer renders premium dark/gold HTML template |
+| **IPFS storage** | Pinata pinning for permanent availability |
+| **Role-based access** | `@Roles(UserRole.ADMIN)` decorator + [RolesGuard](file:///d:/samir/Blockchain%20_certificate_Issuance/metalearn-certificate-platform/apps/backend/src/auth/guards/roles.guard.ts#5-22) |
+| **TypeORM** | `synchronize: true` in dev, migrations in production |
+
+---
+
+## How to Get Started
+
+### 1. Setup Environment
+```powershell
+cd metalearn-certificate-platform
+cp .env.example .env
+# Edit .env with your SIGNER_PRIVATE_KEY, PINATA_JWT, etc.
+```
+
+### 2. Install Dependencies
+```powershell
+npm install
+cd apps/backend && npm install
+cd ../frontend && npm install
+cd ../../smart-contracts && npm install
+```
+
+### 3. Start Infrastructure (PostgreSQL + Redis)
+```powershell
+docker-compose -f infrastructure/docker/docker-compose.yml up postgres redis -d
+```
+
+### 4. Deploy Smart Contract (Besu)
+```powershell
+# Start Besu network first
+docker-compose -f infrastructure/docker/docker-compose.besu.yml up -d
+# Wait ~15s, then deploy
+cd smart-contracts && npm run deploy
+# Copy the output contract address to .env → CERTIFICATE_REGISTRY_ADDRESS
+```
+
+### 5. Run Dev Servers
+```powershell
+# Terminal 1 — Backend
+cd apps/backend && npm run dev
+
+# Terminal 2 — Frontend
+cd apps/frontend && npm run dev
+```
+
+### 6. Access
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:3000 |
+| Backend API | http://localhost:3001/api/v1 |
+| Swagger Docs | http://localhost:3001/api/docs |
+| Demo Admin | admin@metalearn.io / Admin@123 |
+
+---
+
+## What Needs Completing Before Production
+
+- [ ] Set real `SIGNER_PRIVATE_KEY` (or HSM integration)
+- [ ] Set real `PINATA_JWT` credentials
+- [ ] Deploy contract to actual Besu network and update `CERTIFICATE_REGISTRY_ADDRESS`
+- [ ] Change `JWT_SECRET` to a long random string
+- [ ] TypeORM migrations (set `synchronize: false` in prod)
+- [ ] Add `nanoid` v3 install (`npm install nanoid@3` in backend)
+- [ ] Add `form-data` package to backend (`npm install form-data`)

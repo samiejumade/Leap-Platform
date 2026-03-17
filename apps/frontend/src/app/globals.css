@@ -1,0 +1,81 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --gold: #f59e0b;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", sans-serif;
+    min-height: 100vh;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+}
+
+@layer components {
+  /* Kept the class name 'glass-card' for backward compatibility but styled it cleanly */
+  .glass-card {
+    @apply bg-white border border-slate-200 rounded-2xl shadow-sm;
+  }
+
+  .btn-primary {
+    @apply bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-xl
+           transition-colors duration-200 shadow-sm
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply bg-white hover:bg-slate-50 text-slate-700 font-medium px-5 py-2.5 rounded-xl
+           border border-slate-300 transition-colors duration-200 shadow-sm;
+  }
+
+  .input-field {
+    @apply w-full bg-white border border-slate-300 rounded-xl px-4 py-3 text-slate-900
+           placeholder:text-slate-400 focus:outline-none focus:border-blue-500
+           focus:ring-4 focus:ring-blue-500/10 transition-all duration-200;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide;
+  }
+
+  .badge-success {
+    @apply badge bg-emerald-100 text-emerald-700 border border-emerald-200;
+  }
+  .badge-pending {
+    @apply badge bg-amber-100  text-amber-700  border border-amber-200;
+  }
+  .badge-failed {
+    @apply badge bg-red-100    text-red-700    border border-red-200;
+  }
+  .badge-revoked {
+    @apply badge bg-slate-100  text-slate-700  border border-slate-200;
+  }
+
+  .nav-link {
+    @apply text-slate-600 hover:text-blue-600 transition-colors duration-200 font-medium;
+  }
+
+  .section-title {
+    @apply text-2xl font-bold text-slate-900;
+  }
+
+  .metric-card {
+    @apply glass-card p-6 hover:shadow-md transition-shadow duration-200;
+  }
+}

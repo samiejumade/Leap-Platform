@@ -1,0 +1,85 @@
+version: "3.9"
+
+services:
+  # ─── Backend (NestJS) ─────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ../../apps/backend
+      dockerfile: Dockerfile
+    container_name: metalearn-backend
+    restart: unless-stopped
+    env_file: ../../.env
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_HOST: postgres
+      REDIS_HOST: redis
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [metalearn]
+    volumes:
+      - backend_logs:/app/logs
+
+  # ─── Frontend (Next.js) ───────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ../../apps/frontend
+      dockerfile: Dockerfile
+    container_name: metalearn-frontend
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: http://backend:3001/api/v1
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks: [metalearn]
+
+  # ─── PostgreSQL ──────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: metalearn-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: metalearn
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../../database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d metalearn"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [metalearn]
+
+  # ─── Redis (caching / sessions) ───────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: metalearn-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [metalearn]
+
+networks:
+  metalearn:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  backend_logs:

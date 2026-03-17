@@ -1,0 +1,26 @@
+{
+  "name": "metalearn-certificate-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Production-grade blockchain certificate issuance platform for online courses",
+  "workspaces": [
+    "apps/backend",
+    "apps/frontend",
+    "smart-contracts"
+  ],
+  "scripts": {
+    "dev:backend": "npm run dev --workspace=apps/backend",
+    "dev:frontend": "npm run dev --workspace=apps/frontend",
+    "build:backend": "npm run build --workspace=apps/backend",
+    "build:frontend": "npm run build --workspace=apps/frontend",
+    "deploy:contracts": "npm run deploy --workspace=smart-contracts",
+    "docker:up": "docker-compose -f infrastructure/docker/docker-compose.yml up -d",
+    "docker:down": "docker-compose -f infrastructure/docker/docker-compose.yml down",
+    "docker:besu": "docker-compose -f infrastructure/docker/docker-compose.besu.yml up -d",
+    "db:migrate": "psql -U postgres -d metalearn -f database/schema.sql"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}
