@@ -1,92 +1,134 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
-import { BookOpen, Award, LayoutDashboard, LogOut, Menu, X, Shield } from 'lucide-react';
+import { BookOpen, Award, LayoutDashboard, LogOut, Menu, X, Shield, ChevronDown, Search, GraduationCap } from 'lucide-react';
 import { authApi } from '@/lib/api';
 
 export default function Navbar() {
-  const router = useRouter();
-  const [user, setUser] = useState<any>(null);
+  const router   = useRouter();
+  const pathname = usePathname();
+  const [user, setUser]         = useState<any>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     const u = localStorage.getItem('user');
     if (u) setUser(JSON.parse(u));
+    const handleScroll = () => setScrolled(window.scrollY > 20);
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   const logout = async () => {
     try { await authApi.logout(); } catch (e) {}
     localStorage.removeItem('user');
     setUser(null);
-    router.push('/login');
+    router.push('/');
   };
 
-  const isAdmin = user?.role === 'admin' || user?.role === 'instructor';
+  const isAdmin   = user?.role === 'admin' || user?.role === 'instructor';
+  const isLearning = pathname?.startsWith('/learn/');
+
+  // Learning mode — minimal navbar
+  if (isLearning) {
+    return (
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-slate-900 border-b border-slate-700 h-14 flex items-center px-4 gap-4">
+        <Link href="/courses" className="flex items-center gap-2 text-white font-bold text-base">
+          <GraduationCap size={20} className="text-blue-400" />
+          <span>Leap</span>
+        </Link>
+        <div className="flex-1" />
+        {user && (
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-sm font-bold text-white">
+              {user.fullName?.[0] ?? 'U'}
+            </div>
+            <button onClick={logout} className="text-slate-400 hover:text-white text-sm transition-colors">
+              <LogOut size={16} />
+            </button>
+          </div>
+        )}
+      </nav>
+    );
+  }
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 border-b border-slate-200 backdrop-blur-xl bg-white/80">
+    <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+      scrolled ? 'bg-white shadow-md border-b border-slate-200' : 'bg-white border-b border-slate-200'
+    }`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
+
           {/* Logo */}
-          <Link href={user ? '/student/dashboard' : '/'} className="flex items-center gap-2.5">
-            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/20">
-              <Shield size={16} className="text-white" />
+          <Link href={user ? '/courses' : '/'} className="flex items-center gap-2.5 flex-shrink-0">
+            <div className="w-9 h-9 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/25">
+              <GraduationCap size={18} className="text-white" />
             </div>
-            <span className="font-bold text-slate-900 text-lg tracking-tight">MetaLearn</span>
+            <div>
+              <span className="font-extrabold text-slate-900 text-lg leading-none">Leap</span>
+              <span className="block text-xs text-blue-600 font-semibold leading-none tracking-wide">PLATFORM</span>
+            </div>
           </Link>
 
-          {/* Desktop Nav */}
-          {user && (
-            <div className="hidden md:flex items-center gap-6">
-              <Link href="/student/dashboard" className="nav-link flex items-center gap-1.5 text-sm">
-                <LayoutDashboard size={15} /> Dashboard
-              </Link>
-              <Link href="/student/courses" className="nav-link flex items-center gap-1.5 text-sm">
-                <BookOpen size={15} /> Courses
-              </Link>
-              <Link href="/student/certificates" className="nav-link flex items-center gap-1.5 text-sm">
-                <Award size={15} /> Certificates
-              </Link>
-              {isAdmin && (
-                <>
-                  <div className="w-px h-4 bg-slate-300" />
-                  <Link href="/admin/dashboard" className="nav-link flex items-center gap-1.5 text-sm font-semibold text-blue-600">
-                    <Shield size={15} /> Admin
-                  </Link>
-                  <Link href="/admin/courses" className="nav-link flex items-center gap-1.5 text-sm text-blue-600/80">
-                    Courses
-                  </Link>
-                  <Link href="/admin/certificates" className="nav-link flex items-center gap-1.5 text-sm text-blue-600/80">
-                    <Award size={13}/> Certs
-                  </Link>
-                </>
-              )}
-            </div>
-          )}
+          {/* Center nav */}
+          <div className="hidden md:flex items-center gap-1">
+            <Link href="/courses"
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${pathname === '/courses' ? 'text-blue-600 bg-blue-50' : 'text-slate-700 hover:text-blue-600 hover:bg-blue-50'}`}>
+              Browse Courses
+            </Link>
+            <Link href="/verify"
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${pathname === '/verify' ? 'text-blue-600 bg-blue-50' : 'text-slate-700 hover:text-blue-600 hover:bg-blue-50'}`}>
+              Verify Certificate
+            </Link>
+          </div>
 
           {/* Right */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             {user ? (
               <>
-                <div className="hidden md:flex items-center gap-3">
-                  <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-sm font-bold text-white">
+                {/* Student links */}
+                <div className="hidden md:flex items-center gap-1">
+                  <Link href="/student/dashboard"
+                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${pathname?.startsWith('/student') ? 'text-blue-600 bg-blue-50' : 'text-slate-700 hover:bg-slate-100'}`}>
+                    <LayoutDashboard size={15} className="inline mr-1.5" />My Learning
+                  </Link>
+                  <Link href="/student/certificates"
+                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${pathname === '/student/certificates' ? 'text-blue-600 bg-blue-50' : 'text-slate-700 hover:bg-slate-100'}`}>
+                    <Award size={15} className="inline mr-1.5" />Certificates
+                  </Link>
+                  {isAdmin && (
+                    <>
+                      <div className="w-px h-5 bg-slate-200 mx-1" />
+                      <Link href="/admin/dashboard"
+                        className="px-3 py-2 rounded-lg text-sm font-semibold text-indigo-600 hover:bg-indigo-50 transition-colors">
+                        <Shield size={14} className="inline mr-1" />Admin
+                      </Link>
+                    </>
+                  )}
+                </div>
+                {/* Avatar */}
+                <div className="flex items-center gap-2 ml-2">
+                  <div className="w-9 h-9 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-sm font-bold text-white cursor-pointer select-none">
                     {user.fullName?.[0] ?? 'U'}
                   </div>
-                  <button onClick={logout} className="nav-link flex items-center gap-1.5 text-sm text-red-400 hover:text-red-300">
-                    <LogOut size={14} /> Logout
+                  <button onClick={logout} className="hidden md:flex items-center gap-1 text-sm text-slate-500 hover:text-red-500 transition-colors px-2">
+                    <LogOut size={14} />
                   </button>
                 </div>
-                <button className="md:hidden text-slate-900" onClick={() => setMenuOpen(!menuOpen)}>
+                <button className="md:hidden text-slate-700" onClick={() => setMenuOpen(!menuOpen)}>
                   {menuOpen ? <X size={20} /> : <Menu size={20} />}
                 </button>
               </>
             ) : (
               <div className="flex items-center gap-2">
-                <Link href="/verify" className="nav-link text-sm font-medium mr-2">Verify</Link>
-                <Link href="/login" className="btn-secondary text-sm py-1.5 px-4">Login</Link>
-                <Link href="/register" className="btn-primary text-sm py-1.5 px-4">Sign Up</Link>
+                <Link href="/login" className="text-sm font-medium text-slate-700 hover:text-blue-600 px-3 py-2 transition-colors">
+                  Log in
+                </Link>
+                <Link href="/register" className="text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors">
+                  Join Free
+                </Link>
               </div>
             )}
           </div>
@@ -95,12 +137,13 @@ export default function Navbar() {
 
       {/* Mobile Menu */}
       {menuOpen && user && (
-        <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-3 shadow-md">
-          <Link href="/student/dashboard" className="block nav-link text-sm py-2">Dashboard</Link>
-          <Link href="/student/courses"   className="block nav-link text-sm py-2">Courses</Link>
-          <Link href="/student/certificates" className="block nav-link text-sm py-2">Certificates</Link>
-          {isAdmin && <Link href="/admin/dashboard" className="block nav-link text-sm py-2 text-indigo-400">Admin</Link>}
-          <button onClick={logout} className="block text-sm text-red-400 py-2">Logout</button>
+        <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-1 shadow-lg">
+          <Link href="/courses"          className="block px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg">Browse Courses</Link>
+          <Link href="/student/dashboard" className="block px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg">My Learning</Link>
+          <Link href="/student/certificates" className="block px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg">Certificates</Link>
+          <Link href="/verify"           className="block px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg">Verify Certificate</Link>
+          {isAdmin && <Link href="/admin/dashboard" className="block px-3 py-2.5 text-sm font-semibold text-indigo-600 hover:bg-indigo-50 rounded-lg">Admin Dashboard</Link>}
+          <button onClick={logout} className="block w-full text-left px-3 py-2.5 text-sm text-red-500 hover:bg-red-50 rounded-lg">Logout</button>
         </div>
       )}
     </nav>

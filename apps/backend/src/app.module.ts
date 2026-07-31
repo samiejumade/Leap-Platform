@@ -15,17 +15,21 @@ import { CertificatesModule } from './certificates/certificates.module';
 import { BlockchainModule }   from './blockchain/blockchain.module';
 import { IpfsModule }         from './ipfs/ipfs.module';
 import { VerificationModule } from './verification/verification.module';
+import { ModulesModule }      from './modules/modules.module';
 
 // Entities
-import { User }           from './users/entities/user.entity';
-import { Course }         from './courses/entities/course.entity';
-import { Lesson }         from './courses/entities/course.entity';
-import { Enrollment }     from './enrollments/entities/enrollment.entity';
-import { LessonProgress } from './progress/entities/lesson-progress.entity';
-import { Exam }           from './exams/entities/exam.entity';
-import { ExamQuestion }   from './exams/entities/exam.entity';
-import { ExamResult }     from './exams/entities/exam.entity';
-import { Certificate }    from './certificates/entities/certificate.entity';
+import { User }            from './users/entities/user.entity';
+import { Course }          from './courses/entities/course.entity';
+import { Lesson }          from './courses/entities/course.entity';
+import { Enrollment }      from './enrollments/entities/enrollment.entity';
+import { LessonProgress }  from './progress/entities/lesson-progress.entity';
+import { Exam }            from './exams/entities/exam.entity';
+import { ExamQuestion }    from './exams/entities/exam.entity';
+import { ExamResult }      from './exams/entities/exam.entity';
+import { Certificate }     from './certificates/entities/certificate.entity';
+import { Module as CourseModule } from './modules/entities/module.entity';
+import { Chapter }         from './modules/entities/chapter.entity';
+import { ChapterProgress } from './modules/entities/chapter-progress.entity';
 
 @Module({
   imports: [
@@ -45,7 +49,7 @@ import { Certificate }    from './certificates/entities/certificate.entity';
         username: config.get('DATABASE_USER', 'postgres'),
         password: config.get('DATABASE_PASSWORD', 'postgres'),
         database: config.get('DATABASE_NAME', 'metalearn'),
-        entities:     [User, Course, Lesson, Enrollment, LessonProgress, Exam, ExamQuestion, ExamResult, Certificate],
+        entities:     [User, Course, Lesson, Enrollment, LessonProgress, Exam, ExamQuestion, ExamResult, Certificate, CourseModule, Chapter, ChapterProgress],
         synchronize:  false, // Disabled to prevent conflict with schema.sql
         logging:      config.get('NODE_ENV') === 'development',
         ssl:  config.get('NODE_ENV') === 'production' ? { rejectUnauthorized: false } : false,
@@ -84,6 +88,7 @@ import { Certificate }    from './certificates/entities/certificate.entity';
     BlockchainModule,
     IpfsModule,
     VerificationModule,
+    ModulesModule,
   ],
 })
 export class AppModule {}
